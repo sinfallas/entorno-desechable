@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3,
+  "tier": "standard",
+  "tierConfirmedByUser": true,
+  "lang": "es",
+  "stacks": [],
+  "governanceDocs": {
+    "CHANGELOG.md": "enabled",
+    "TESTING.md": "enabled",
+    "SECURITY.md": "enabled"
+  },
+  "ruleZeroEphemeralDocker": true,
+  "roadmapPolicy": "living"
+}

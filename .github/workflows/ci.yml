@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: CI — Calidad y Pruebas Reales
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-unit-integration:
+    name: ShellCheck + shfmt + BATS (kcov >= 95%) + Integración Remota
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Lint y formato estático (Docker efímero no-root)
+        run: make qa-lint
+
+      - name: Pruebas unitarias BATS + cobertura kcov >= 95% (offline)
+        run: make qa-unit
+
+      - name: Prueba real del aprovisionamiento remoto (contenedor efímero)
+        run: make qa-integration-ubuntu
+
+      - name: Validar workflows GitHub Actions (SEC-CI-*)
+        run: |
+          docker run --rm --restart=no --network none --cap-drop=ALL \
+            --security-opt=no-new-privileges:true \
+            -u "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$(pwd):/app:ro" -w /app \
+            sinfallas/base-python-uv:3.15@sha256:74c174a5e7f7eaa76a37f76e299ef0262e072e2c892b15fd4b4273c6f7a6175d \
+            python3 .agents/scripts/lint_workflows.py --workspace /app
